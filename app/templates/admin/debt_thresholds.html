@@ -71,6 +71,10 @@
           <label>Lautstärke (%)
             <input type="number" min="0" max="100" step="1" name="volume_2_percent" value="{{ v2 }}" required inputmode="numeric" />
           </label>
+          <label class="admin-toggle-row">
+            <input type="checkbox" name="repeat_warn_2" value="1" {% if repeat_warn_2 %}checked{% endif %} />
+            Bei jeder Buchung abspielen, solange Warnstufe 2 gilt
+          </label>
           <audio class="debt-sound-preview" controls preload="none" src="{{ sounds['warn2']['url'] }}"></audio>
           <label>MP3 hochladen <input type="file" name="warn_sound_2" accept="audio/mpeg,.mp3" /></label>
           {% if sounds['warn2']['has_custom'] %}
@@ -86,6 +90,10 @@
           <h3 class="debt-sound-block__title">Warnstufe 3</h3>
           <label>Lautstärke (%)
             <input type="number" min="0" max="100" step="1" name="volume_3_percent" value="{{ v3 }}" required inputmode="numeric" />
+          </label>
+          <label class="admin-toggle-row">
+            <input type="checkbox" name="repeat_warn_3" value="1" {% if repeat_warn_3 %}checked{% endif %} />
+            Bei jeder Buchung abspielen, solange Warnstufe 3 gilt
           </label>
           <audio class="debt-sound-preview" controls preload="none" src="{{ sounds['warn3']['url'] }}"></audio>
           <label>MP3 hochladen <input type="file" name="warn_sound_3" accept="audio/mpeg,.mp3" /></label>

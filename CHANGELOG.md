@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional audio setting so warning sounds for levels 2 and 3 can play on every purchase while that level is active; both stay off by default.
+
 ## v1.6.1 - 2026-11-11
 
 - Fixed admin/`run.sh` updates blocked by a stuck start lock: older flock locks were inherited by uvicorn and aborted every later update with „Start/Update läuft bereits“.

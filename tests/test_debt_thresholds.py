@@ -131,3 +131,62 @@ def test_age_based_warnstufe_can_trigger_level_3() -> None:
         r = client.get("/admin")
         assert r.status_code == 200
         assert "Warnung 1 Nutzer über dem Limit" in r.text
+
+
+def test_warn_repeat_on_purchase_is_opt_in_for_levels_2_and_3() -> None:
+    with TestClient(app) as client:
+        client.post("/admin/login", data={"password": "admin"}, follow_redirects=False)
+        page = client.get("/admin/debt-thresholds")
+        assert page.status_code == 200
+        assert 'name="repeat_warn_2"' in page.text
+        assert 'name="repeat_warn_3"' in page.text
+        assert "Bei jeder Buchung abspielen, solange Warnstufe 2 gilt" in page.text
+
+        client.post("/admin/groups", data={"name": "G1"})
+        with db.get_connection() as conn:
+            gid = int(conn.execute("SELECT id FROM user_groups LIMIT 1").fetchone()[0])
+        client.post("/admin/users", data={"name": "U1", "group_id": str(gid)})
+        with db.get_connection() as conn:
+            uid = int(conn.execute("SELECT id FROM users LIMIT 1").fetchone()[0])
+            assert debt_thresholds.get_warn_repeat_on_purchase(conn) == (False, False)
+
+        user_page = client.get(f"/u/{uid}")
+        assert "2: false" in user_page.text
+        assert "3: false" in user_page.text
+
+        save = client.post(
+            "/admin/debt-thresholds",
+            data={
+                "threshold_a_eur": "5",
+                "threshold_b_eur": "15",
+                "threshold_c_eur": "30",
+                "age_threshold_a_days": "7",
+                "age_threshold_b_days": "21",
+                "age_threshold_c_days": "45",
+                "repeat_warn_2": "1",
+                "repeat_warn_3": "1",
+            },
+            follow_redirects=False,
+        )
+        assert save.status_code == 303
+        with db.get_connection() as conn:
+            assert debt_thresholds.get_warn_repeat_on_purchase(conn) == (True, True)
+
+        enabled = client.get(f"/u/{uid}")
+        assert "2: true" in enabled.text
+        assert "3: true" in enabled.text
+
+        client.post(
+            "/admin/debt-thresholds",
+            data={
+                "threshold_a_eur": "5",
+                "threshold_b_eur": "15",
+                "threshold_c_eur": "30",
+                "age_threshold_a_days": "7",
+                "age_threshold_b_days": "21",
+                "age_threshold_c_days": "45",
+            },
+            follow_redirects=False,
+        )
+        with db.get_connection() as conn:
+            assert debt_thresholds.get_warn_repeat_on_purchase(conn) == (False, False)

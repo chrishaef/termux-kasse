@@ -1624,6 +1624,7 @@ def admin_debt_thresholds_get(request: Request) -> Response:
         d1, d2, d3 = debt_thresholds.get_age_thresholds(conn)
         m1, m2, m3 = debt_thresholds.get_threshold_messages(conn)
         v1, v2, v3 = debt_thresholds.get_warn_volumes_percent(conn)
+        repeat_2, repeat_3 = debt_thresholds.get_warn_repeat_on_purchase(conn)
     err = (request.query_params.get("err") or "").strip()
     return TEMPLATES.TemplateResponse(
         request,
@@ -1645,6 +1646,8 @@ def admin_debt_thresholds_get(request: Request) -> Response:
             "v1": v1,
             "v2": v2,
             "v3": v3,
+            "repeat_warn_2": repeat_2,
+            "repeat_warn_3": repeat_3,
             "sounds": kiosk_sounds.get_sounds_admin_state(),
             "saved": request.query_params.get("saved") == "1",
             "error": err if err in ("invalid", "sound_invalid") else "",
@@ -1667,6 +1670,8 @@ def admin_debt_thresholds_post(
     volume_1_percent: str = Form(""),
     volume_2_percent: str = Form(""),
     volume_3_percent: str = Form(""),
+    repeat_warn_2: str | None = Form(default=None),
+    repeat_warn_3: str | None = Form(default=None),
     remove_warn1: str = Form(default="0"),
     remove_warn2: str = Form(default="0"),
     remove_warn3: str = Form(default="0"),
@@ -1727,6 +1732,11 @@ def admin_debt_thresholds_post(
             message_3.strip() or current_m3,
         )
         debt_thresholds.save_warn_volumes_percent(conn, v1, v2, v3)
+        debt_thresholds.save_warn_repeat_on_purchase(
+            conn,
+            (repeat_warn_2 or "").strip() in ("1", "on", "yes", "true"),
+            (repeat_warn_3 or "").strip() in ("1", "on", "yes", "true"),
+        )
 
     for key, raw in uploads:
         kiosk_sounds.save_sound_mp3(key, raw)

@@ -18,6 +18,8 @@ KEY_M3 = "debt_threshold_3_message"
 KEY_V1 = "debt_warn_volume_1_percent"
 KEY_V2 = "debt_warn_volume_2_percent"
 KEY_V3 = "debt_warn_volume_3_percent"
+KEY_REPEAT_2 = "debt_warn_repeat_purchase_2"
+KEY_REPEAT_3 = "debt_warn_repeat_purchase_3"
 
 # Standard: 5 € / 15 € / 30 € offener Saldo (intern positiv = Schuld)
 DEFAULT_T1 = 500
@@ -87,6 +89,18 @@ def get_warn_volumes_percent(conn: sqlite3.Connection) -> tuple[int, int, int]:
         _normalize_volume_percent(DEFAULT_V2 if v2 is None else v2),
         _normalize_volume_percent(DEFAULT_V3 if v3 is None else v3),
     )
+
+
+def _read_flag(conn: sqlite3.Connection, key: str) -> bool:
+    row = db.fetch_one(conn, "SELECT value FROM app_settings WHERE key = ?", (key,))
+    if not row or row["value"] is None:
+        return False
+    return str(row["value"]).strip().lower() in ("1", "true", "yes", "on")
+
+
+def get_warn_repeat_on_purchase(conn: sqlite3.Connection) -> tuple[bool, bool]:
+    """Ob Warnstufe 2 bzw. 3 bei jeder Buchung erneut klingt. Standard: aus."""
+    return (_read_flag(conn, KEY_REPEAT_2), _read_flag(conn, KEY_REPEAT_3))
 
 
 def get_age_thresholds(conn: sqlite3.Connection) -> tuple[int, int, int]:
@@ -162,6 +176,23 @@ def save_warn_volumes_percent(
             ON CONFLICT(key) DO UPDATE SET value = excluded.value
             """,
             (key, str(val)),
+        )
+    return out
+
+
+def save_warn_repeat_on_purchase(
+    conn: sqlite3.Connection,
+    repeat_level_2: bool,
+    repeat_level_3: bool,
+) -> tuple[bool, bool]:
+    out = (bool(repeat_level_2), bool(repeat_level_3))
+    for key, val in ((KEY_REPEAT_2, out[0]), (KEY_REPEAT_3, out[1])):
+        conn.execute(
+            """
+            INSERT INTO app_settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            """,
+            (key, "1" if val else "0"),
         )
     return out
 

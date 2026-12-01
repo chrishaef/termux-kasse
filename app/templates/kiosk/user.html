@@ -73,6 +73,11 @@
       2: {{ warn_volume_2 }},
       3: {{ warn_volume_3 }},
     };
+    const warnRepeatOnPurchase = {
+      1: false,
+      2: {{ "true" if warn_repeat_2 else "false" }},
+      3: {{ "true" if warn_repeat_3 else "false" }},
+    };
     Object.keys(warnSounds).forEach(function (key) {
       const level = parseInt(key, 10);
       const sound = warnSounds[level];
@@ -213,12 +218,15 @@
         const price = parseInt(button.dataset.priceCents || "0", 10) || 0;
         const previousLevel = currentWarnLevel;
         currentBalance += price;
-        const newLevel = computeLevel(currentBalance);
-        if (newLevel > currentWarnLevel) currentWarnLevel = newLevel;
+        const amountLevel = computeLevel(currentBalance);
+        const effectiveLevel = Math.max(amountLevel, previousLevel);
+        currentWarnLevel = effectiveLevel;
 
-        if (newLevel > previousLevel && warnSounds[newLevel]) {
-          try { window.localStorage.setItem(warnStateKey, String(newLevel)); } catch (_e) {}
-          playSound(warnSounds[newLevel]);
+        if (effectiveLevel > previousLevel && warnSounds[effectiveLevel]) {
+          try { window.localStorage.setItem(warnStateKey, String(effectiveLevel)); } catch (_e) {}
+          playSound(warnSounds[effectiveLevel]);
+        } else if (warnRepeatOnPurchase[effectiveLevel] && warnSounds[effectiveLevel]) {
+          playSound(warnSounds[effectiveLevel]);
         } else {
           playSound(paymentSound);
         }

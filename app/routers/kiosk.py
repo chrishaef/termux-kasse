@@ -165,6 +165,7 @@ def kiosk_user(request: Request, user_id: int) -> HTMLResponse:
         d1, d2, d3 = debt_thresholds.get_age_thresholds(conn)
         m1, m2, m3 = debt_thresholds.get_threshold_messages(conn)
         v1, v2, v3 = debt_thresholds.get_warn_volumes_percent(conn)
+        repeat_warn_2, repeat_warn_3 = debt_thresholds.get_warn_repeat_on_purchase(conn)
         age_days = oldest_open_age_days(conn, user_id)
         debt_reminder_level = debt_thresholds.reminder_level(balance, t1, t2, t3, age_days, d1, d2, d3)
         debt_message = ""
@@ -205,6 +206,8 @@ def kiosk_user(request: Request, user_id: int) -> HTMLResponse:
             "warn_volume_1": v1 / 100.0,
             "warn_volume_2": v2 / 100.0,
             "warn_volume_3": v3 / 100.0,
+            "warn_repeat_2": repeat_warn_2,
+            "warn_repeat_3": repeat_warn_3,
             "sound_click_url": sound_urls["click"],
             "sound_warn1_url": sound_urls["warn1"],
             "sound_warn2_url": sound_urls["warn2"],
